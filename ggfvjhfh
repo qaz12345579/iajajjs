@@ -1,0 +1,26 @@
+local Player = game.Players.LocalPlayer
+local Character = Player.Character or Player.CharacterAdded:Wait()
+local RunService = game:GetService("RunService")
+
+-- Find the Firework tool in Backpack or Character
+local tool = Player.Backpack:FindFirstChild("Firework") or Character:FindFirstChild("Firework")
+
+if tool then
+    -- High-speed loop using RenderStepped (runs every frame)
+    local spawning = true
+    
+    RunService.RenderStepped:Connect(function()
+        if spawning and tool then
+            -- Equip if not equipped
+            if tool.Parent ~= Character then
+                tool.Parent = Character
+            end
+            
+            -- Bypass standard debounce/cooldown
+            tool:Activate() 
+        end
+    end)
+else
+    warn("Firework tool not found in Backpack!")
+end
+

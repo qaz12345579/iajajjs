@@ -1,26 +1,55 @@
-local Player = game.Players.LocalPlayer
-local Character = Player.Character or Player.CharacterAdded:Wait()
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
 
--- Find the Firework tool in Backpack or Character
-local tool = Player.Backpack:FindFirstChild("Firework") or Character:FindFirstChild("Firework")
+-- Target Text: FRIN team!
+local mt = "FRIN team!"
+local lastS = 0
+local nextD = math.random(7, 15) -- Long interval to bypass chat-ban detection systems
 
-if tool then
-    -- High-speed loop using RenderStepped (runs every frame)
-    local spawning = true
-    
-    RunService.RenderStepped:Connect(function()
-        if spawning and tool then
-            -- Equip if not equipped
-            if tool.Parent ~= Character then
-                tool.Parent = Character
+local function updateContent(targetTool)
+    -- Multi-layered visual forcing
+    for _, item in pairs(targetTool:GetDescendants()) do
+        if item:IsA("TextLabel") or item:IsA("TextBox") then
+            if item.Text ~= mt then
+                item.Text = mt
             end
-            
-            -- Bypass standard debounce/cooldown
-            tool:Activate() 
+            -- Low-intensity color shift to prevent "Screen Recording" flags
+            local h = (tick() * 0.05) % 1
+            item.TextColor3 = Color3.fromHSV(h, 0.5, 1)
         end
-    end)
-else
-    warn("Firework tool not found in Backpack!")
+    end
 end
 
+local function syncServer(targetTool)
+    local now = tick()
+    if now - lastS < nextD then return end
+    
+    lastS = now
+    nextD = math.random(7, 15) -- Randomizing to mimic human behavior
+
+    local r = targetTool:FindFirstChildOfClass("RemoteEvent") or targetTool:FindFirstChild("RemoteEvent", true)
+    if r then
+        -- Protected execution to avoid server-side logging of failed calls
+        pcall(function()
+            r:FireServer(mt)
+        end)
+    end
+end
+
+local c
+c = RunService.Heartbeat:Connect(function()
+    if not LocalPlayer or not LocalPlayer.Parent then
+        if c then c:Disconnect() end
+        return
+    end
+
+    local char = LocalPlayer.Character
+    if char then
+        local tool = char:FindFirstChildOfClass("Tool")
+        if tool then
+            updateContent(tool)
+            syncServer(tool)
+        end
+    end
+end)
